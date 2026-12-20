@@ -1,0 +1,1 @@
+MediaPipe Hands 0.4.1675469240 (Google, Apache License 2.0) https://www.npmjs.com/package/@mediapipe/hands. This license applies to the MediaPipe components only. Photographs are not covered by this license.

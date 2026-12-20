@@ -1,0 +1,133 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,noimageindex"><title>圣诞记忆 · Magic Christmas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff2d3;background:#04181e;font:13px "Microsoft YaHei",sans-serif;overflow:hidden}canvas,header,footer,aside,nav,section,#wish,#mode{position:fixed}canvas{width:100vw;height:100vh;inset:0;touch-action:none;cursor:grab}header,footer{width:100%;display:flex;align-items:center;justify-content:space-between;padding:18px 3%}header{pointer-events:none;font:15px Georgia;letter-spacing:2px}i{position:absolute;left:50%;transform:translateX(-50%);font:italic 18px Georgia;letter-spacing:0;white-space:nowrap}button,aside,nav,section{border:1px solid #ebdbac40;background:#061a1ccf;color:inherit;border-radius:10px;backdrop-filter:blur(10px)}button{padding:10px 14px;cursor:pointer;font:inherit;pointer-events:auto}button:hover{background:#725b36;color:white}footer{bottom:0;background:linear-gradient(transparent,#021215df);padding:10px 4%;gap:4px}footer button,nav button{border:0;background:none;backdrop-filter:none}footer button{display:grid;grid-template-columns:auto auto;text-align:left;column-gap:10px;padding:6px}b{grid-row:1/3;align-self:center;font-size:22px;font-weight:400}small{color:#c4d6cf;font-size:11px;margin-top:4px}aside,section{bottom:12%;padding:7px}aside{left:3%;width:154px}aside button,section button{width:100%;background:none;border:none}section{right:3%}video{width:100%;transform:scaleX(-1);border-radius:6px}nav{bottom:11%;left:50%;transform:translateX(-50%);display:flex;white-space:nowrap}#mode{top:10%;left:3%;color:#efd897;font-size:12px;letter-spacing:2px}#wish{top:26%;width:100%;text-align:center;font:clamp(30px,5vw,88px) Georgia;color:#fff3c9;text-shadow:0 2px 8px #322009,0 0 38px #ffc86b;background:radial-gradient(ellipse,#003329ba,transparent 70%);pointer-events:none}#wish p{font-size:.42em;letter-spacing:.16em}#status{display:block;text-align:center;overflow-wrap:anywhere}body.clean :is(header,footer,aside,nav,section,#mode){display:none}
+@media(max-width:820px),(max-height:560px){i,footer small,footer b,#mode{display:none}header{font-size:11px}footer{padding:8px 1%;font-size:11px}button{padding:8px 6px}aside,section{bottom:14%;font-size:11px;padding:1px}aside{width:90px}nav{bottom:7%;font-size:12px}header{padding:8px 3%}aside:has(video:not([hidden])){bottom:auto;top:10%}}
+</style>
+<canvas id="cv"></canvas>
+<header>✦ MAGIC CHRISTMAS<i>A Little Magic, A Lot of Memories.</i><div><button onclick="full()">⛶ 全屏</button></div></header>
+<div id="mode"></div>
+<aside><video id="vid" hidden muted playsinline></video><small id="status"></small><button id="cam" onclick="camera()">◉　开启手势</button></aside>
+
+<nav id="bar"></nav><div id="wish" hidden>Merry Christmas<p id="words"></p></div>
+<footer></footer>
+<script>
+const $=x=>document.getElementById(x),c=cv.getContext('2d'),tau=2*Math.PI,{sin,cos,random:rand,abs,min,max}=Math;
+let seed=726;function fixed(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+let W,H,S,D,T=0,spin=0,spread=0,target=0,zoom=1,wind=0,view='',idx=0,hit=[],pics=[],drag,prev=0;
+function resize(){W=innerWidth;H=innerHeight;D=min(2,devicePixelRatio);cv.width=W*D;cv.height=H*D;S=min(H/866,W/620)}
+onresize=resize;resize()
+function sprite(n,fn){let a=document.createElement('canvas');a.width=a.height=n;let g=a.getContext('2d');g.translate(n/2,n/2);fn(g);return a}
+function grad(g,r,colors,x=0,y=0){let a=g.createRadialGradient(x,y,0,0,0,r);colors.forEach((v,i)=>a.addColorStop(i/(colors.length-1),v));return a}
+function disk(g,x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
+function glow(col){return sprite(128,g=>disk(g,0,0,64,grad(g,64,[col+'ff',col+'78',col+'25',col+'09',col+'00'])))}
+let light=glow('#ffce73'),mist=glow('#70e6b0'),ice=glow('#c0ecff');
+function stamp(a,x,y,n,h=n){c.drawImage(a,x-n/2,y-h/2,n,h)}
+function star(g,r){let p=Array.from({length:10},(_,i)=>[sin(i*Math.PI/5)*r*(i%2?.46:1),-cos(i*Math.PI/5)*r*(i%2?.46:1)]);g.lineWidth=1.2;g.strokeStyle='#fff4ca';p.forEach(([x,y],i)=>{g.beginPath();g.moveTo(0,0);g.lineTo(x,y);g.lineTo(...p[(i+1)%10]);g.fillStyle=['#ffe39a','#fffbdd','#efab42','#fff4c3','#ce8129'][i%5];g.fill();g.stroke()})}
+let peak=sprite(140,g=>{g.scale(2,2);star(g,32)}),flake=sprite(100,g=>{g.strokeStyle='#d1f3ff';g.lineWidth=5;g.lineCap='round';for(let i=0;i<6;i++){g.rotate(tau/6);g.beginPath();g.moveTo(0,0);g.lineTo(0,44);for(let j of [14,26])for(let k of [-1,1]){g.moveTo(0,j);g.lineTo(k*10,j+10)}g.stroke()}})
+let balls=[['#fff','#ffb6ab','#d82739','#690616','#f18c72'],['#fff','#fff6c9','#ecb351','#a46520','#ffda94'],['#fff','#fffff4','#fff0d5','#c3ac96','#fffde6']].map(cols=>sprite(100,g=>{g.fillStyle='#edc678';g.fillRect(-9,-49,18,16);disk(g,0,0,40,grad(g,40,cols,-15,-18));disk(g,-15,-20,6,'white');for(let i=0;i<35;i++){let a=fixed()*tau,r=fixed()*37;disk(g,r*cos(a),r*sin(a),fixed()*1.8,'#ffffee9c')}}))
+let pine=Array.from({length:18},(_,i)=>sprite(144,g=>{disk(g,0,0,60,grad(g,60,['#042e23','#07503bba','#083a2900']));for(let j=0;j<650;j++){let a=tau*fixed(),r=fixed()*58,x=r*sin(a),y=r*cos(a);g.strokeStyle=['#002b21','#095736','#137552','#229367','#67b88a','#bfe9be','#f6ffee'][Math.floor(fixed()**2*5.2+i%3*.65)];g.lineWidth=fixed()*2.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+sin(a)*fixed()*12,y+cos(a)*8-4);g.stroke()}}))
+let gifts=['#ce3f50','#4fa899','#f1b788'].map(col=>sprite(150,g=>{g.transform(1,.13,0,1,0,0);g.fillStyle=col;g.fillRect(-56,-38,112,94);g.fillStyle='#0004';g.fillRect(17,-38,39,94);g.fillStyle='#fff1c9';g.fillRect(-27,-38,14,94);g.fillRect(32,-38,10,94);g.fillRect(-56,-21,112,7);g.strokeStyle='#fff2cd';g.lineWidth=6;for(let k of [-1,1]){g.beginPath();g.moveTo(0,-38);g.bezierCurveTo(k*70,-46,k*25,-90,0,-38);g.stroke()}}))
+let cane=sprite(120,g=>{g.rotate(.3);g.lineWidth=14;g.lineCap='round';g.beginPath();g.moveTo(-16,46);g.lineTo(-16,-25);g.arc(0,-25,16,Math.PI,tau);g.strokeStyle='ivory';g.stroke();g.lineCap='butt';g.setLineDash([7,8]);g.strokeStyle='#db4242';g.stroke()})
+let objs=[],snow=Array.from({length:1100},()=>[fixed(),fixed(),fixed(),fixed()]);
+for(let i=0;i<1900;i++){let u=Math.sqrt(fixed()),r=(10+u*176+sin(u*34)*9)*(i<920?Math.sqrt(fixed()):1)+(i>=1810?28:i>=1300?16:0);objs.push({u,r,a:fixed()*tau,k:i<1300?'pine':i<1810?'lamp':'toy',size:fixed(),art:i<1300?pine[i%18]:[...balls,balls[2],peak,cane,flake,balls[1]][i%8]})}
+const album=Promise.all(Array.from({length:9},async(_,i)=>{
+ let a=new Image();a.src='moment-'+(i+1)+'.jpg';await a.decode();
+ return [a,0,0,a.naturalWidth,a.naturalHeight,'Merry Christmas']
+})).then(all=>{pics=all;action('ready')}).catch(()=>{mode.textContent='照片加载失败，请刷新重试'})
+function photo(p,w,h,large){let [a,x,y,l,m,label]=p,b=w*.045;c.shadowColor='#140b05aa';c.shadowBlur=12;c.fillStyle='#fff1d4';c.fillRect(-w/2-b,-h/2-b,w+b*2,h+b*(large?2.8:2.4));c.shadowBlur=0;let q=min(l/w,m/h);c.drawImage(a,x+(l-w*q)/2,y+(m-h*q)/2,w*q,h*q,-w/2,-h/2,w,h);if(large){c.fillStyle='#5d3924';c.textAlign='center';c.font='italic '+b*.8+'px Georgia';c.fillText(label,0,h/2+b*1.16,w)}}
+function draw(t){
+let dt=min(.06,(t-prev)/1000);prev=t;T+=dt;let step=turn*(1-Math.exp(-dt*9));turn-=step;
+if(!drag&&!view)spin+=step;
+spin+=dt*(drag||t<coastUntil?0:.093+spread*.12);spread+=(target-spread)*(1-Math.exp(-dt*3.7));wind*=Math.exp(-dt*1.4);
+let e=spread,A=S*zoom,Y=H*.445,wide=min(1,W/A/1220),Q=1-e*.25;
+c.setTransform(D,0,0,D,0,0);let bg=c.createRadialGradient(W*.47,H*.44,0,W*.51,H*.5,max(W*.68,H*.73));['#206359','#103936','#09292e','#041b25','#020e14'].forEach((v,i)=>bg.addColorStop(i/4,v));c.fillStyle=bg;c.fillRect(0,0,W,H);
+c.globalAlpha=.19;stamp(mist,W*.5,H*.33,H*1.3,H*1.2);stamp(ice,W*.8,H*.6,H,H);c.globalAlpha=1;
+for(let [x,y,z,h] of snow){let X=((x*W+sin(T*.43+20*h)*24+wind*(y-.5)*300+W*3)%W),B=((y*(H+100)+T*(7+z*z*42))%(H+100))-50;c.globalAlpha=.17+h*.61;if(z>.976){c.save();c.translate(X,B);c.rotate(T*.33+x*8);c.globalAlpha=.18+h*.28;stamp(flake,0,0,(10+h*h*48)*S);c.restore()}else{c.fillStyle='#e6ffff';c.fillRect(X,B,.55+z*1.45,.55+z*1.45)}}
+c.translate(W/2,Y);c.scale(A,A);c.globalAlpha=.38;stamp(mist,0,301,980,170);stamp(light,0,306,570,64);
+for(let j=0;j<5;j++){c.beginPath();c.ellipse(0,294,(201+j*23)*(1+e*.6),39+j*7,0,0,tau);c.lineWidth=1;c.strokeStyle='#ffdf9c';c.globalAlpha=.26+.16*sin(T+j);c.stroke()}
+if(e>.02){for(let j=0;j<5;j++){c.beginPath();c.ellipse(0,0,wide*(400+j*41),123+j*31,sin(j+T*.14)*.48,0,tau);c.globalAlpha=e*.18;c.strokeStyle='#ffd899';c.stroke()}}
+let list=[];hit=[];
+for(let o of objs){let {a,r,k,u,size:f,art}=o;a+=spin;let d=k=='toy'?e:0,R=r*Q+e*(k=='toy'?200+310*f:k=='pine'?65*f:155*f),x=sin(a)*R*(1-e+e*wide),z=cos(a)*R,y=(-217+489*u)*Q+z*.10+d*(sin(o.a*137)*139)-d*44+sin(T+o.a*31)*e*6;
+list.push({x,y,z,k,art,n:k=='pine'?(36+f*34)*(.52+.65*u)*(1-e*.57):k=='lamp'?1+f*2:23+f*25,f})}
+for(let j=0;j<3;j++){let last;for(let i=0;i<=260;i++){let u=i/260,a=spin+j*2.09+u*11.5+e*j*1.4,r=(47+u*195)*(1-e*.49)+e*222,X=sin(a)*r*(1-e+e*wide),z=cos(a)*r,y=(-164+440*u)*Q+z*.094+sin(a*1.8+j)*10+e*sin(a+j)*78;
+if(last)list.push({k:'band',x:X,y,z,last,j,f:sin(a*3+j)});last=[X,y]}}
+for(let j=0;j<7;j++){let a=spin+j*tau/7+.03,r=211+e*294;list.push({x:r*sin(a)*(1-e+e*wide),y:292+cos(a)*35-e*(100+sin(j*35)*100),z:r*cos(a),k:'gift',art:gifts[j%3],n:73+cos(a)*10,f:j})}
+for(let j=0;j<min(14,pics.length*(pics.length<5?2:1));j++){let u=.24+(j*.381966%1)*.73,a=spin+j*2.4+.83,r=91+u*155+e*262;list.push({x:sin(a)*r*(1-e+e*wide),y:(-221+u*480)*(1+e*.22)+cos(a)*20-e*77,z:cos(a)*r,k:'pic',f:j,n:59+e*16+cos(a)*7})}
+list.sort((a,b)=>a.z-b.z);c.globalAlpha=1;
+for(let o of list){let {x,y,z,k,n,f,art,j,last}=o;
+if(k=='band'){let [l,m]=last,h=5+f*1.6;c.beginPath();c.moveTo(l,m-h);c.lineTo(x,y-h);c.lineTo(x,y+h);c.lineTo(l,m+h);c.closePath();c.fillStyle=[['#b16a22','#dfa445','#ffdb87'],['#841325','#ba2335','#f05342'],['#cdad7c','#f7dca6','#fff3ce']][j][f>.5?2:f<-.45?0:1];c.strokeStyle=c.fillStyle;c.lineWidth=.9;c.fill();c.stroke();c.beginPath();c.moveTo(l,m-h);c.lineTo(x,y-h);c.strokeStyle='#ffefaf';c.stroke();continue}
+if(k=='pine'){c.globalAlpha=1-.57*e;stamp(art,x,y,n);c.globalAlpha=1;continue}
+if(k=='lamp'){let s=.63+.36*sin(T*3+f*123);c.globalAlpha=s;stamp(light,x,y,n*12);if(f>.85&&s>.77){stamp(light,x,y,n*13,2);stamp(light,x,y,2,n*13)}disk(c,x,y,n*.74,'#fffacc');c.globalAlpha=1;continue}
+if(k=='pic'){if(z<0&&e<.4)continue;c.save();c.translate(x,y);c.rotate(sin(f*6.73+T*.4)*.16);let pic=pics[f%pics.length],pw=pic[3]<pic[4]?n*.77:n;photo(pic,pw,pw*pic[4]/pic[3]);c.restore();hit.push([x*A+W/2,y*A+Y,n*A,f%pics.length]);continue}
+if(k=='toy'&&art==peak){stamp(light,x,y,n*2.1)}
+if(k=='gift'){c.globalAlpha=.12;stamp(art,x,y+n*.6,n,n*.65);c.globalAlpha=1}
+stamp(art,x,y,n)}
+let top=-263*Q;c.globalCompositeOperation='lighter';c.globalAlpha=.53;stamp(light,0,top,185+sin(T*2)*15);stamp(light,0,top,220,5);stamp(light,0,top,6,171);c.globalCompositeOperation='source-over';c.globalAlpha=1;stamp(peak,0,top,74);
+if(view=='photo'&&pics.length){c.setTransform(D,0,0,D,W*D/2,H*D*.46);c.fillStyle='#03131166';c.fillRect(-W,-H,W*2,H*2);let p=pics[idx],w=min(W*.78,H*.78,H*.54*p[3]/p[4]);photo(p,w,w*p[4]/p[3],true)}
+requestAnimationFrame(draw)}
+requestAnimationFrame(draw)
+const wishes=['愿你平安喜乐，所遇皆暖','愿每一次相聚，都值得珍藏','愿星光照亮新一年的每一步','愿你所爱的人，都在身边'];
+let turn=0,coastUntil=0,waveUntil=0,anchor=null;
+function rotateBy(angle,now){
+ turn=max(-2.3,min(2.3,turn+angle));coastUntil=now+950
+}
+function action(a){
+if(a=='wave'){if(view)a='next';else {rotateBy(1.5,performance.now());return}}
+if(['photo','wish','exit','close','open'].includes(a)){anchor=null;when=0;turn=0;waveUntil=0}
+
+if(a=='open'||a=='close'){view='';target=+(a=='open')}
+if(a=='snow')wind=1.8
+if(a=='wish'){idx=view=='wish'?(idx+1)%4:0;view='wish';target=0}
+if(a=='photo'&&pics.length){if(view!='photo')idx=0;view='photo';target=1}
+if(a=='exit')view=''
+if((a=='next'||a=='back')&&(pics.length||view=='wish')){if(!view)action('photo');let n=view=='wish'?4:pics.length;idx=(idx+n+(a=='next'?1:-1))%n}
+if(a=='+'||a=='-')zoom=min(1.6,max(.6,zoom+(a=='+'?.1:-.1)))
+wish.hidden=view!='wish';words.textContent=wishes[idx%4];mode.textContent='✧  '+(view=='wish'?'圣诞祝福':view?'记忆相册':target?'星河模式':'圣诞树模式')
+bar.innerHTML=(view?[['back','‹'],['next',(idx+1)+' / '+(view=='wish'?4:pics.length)+'　›'],['exit','✕']]:[[target?'close':'open',target?'✧ 聚拢圣诞树':'✧ 展开星河'],['photo',pics.length?'▧ 查看照片':'照片加载中…'],['-','−'],['+','＋']]).map(([k,v])=>'<button onclick="action(\''+k+'\')">'+v+'</button>').join('')}
+document.querySelector('footer').innerHTML=[['open','✋︎','张开手掌','展开星河'],['close','✊︎','握拳','聚拢树身'],['snow','❄','翻手背','拨动雪花'],['wish','✌︎','比 V','切换祝福'],['photo','🤏︎','捏合','提取照片'],['wave','↔','左右挥手','转动树身 · 翻页']].map(([k,b,t,s])=>'<button onclick="action(\''+k+'\')"><b>'+b+'</b>'+t+'<small>'+s+'</small></button>').join('')
+requestAnimationFrame(()=>action('close'))
+cv.onpointerdown=e=>{turn=0;drag=[e.clientX,e.clientX];cv.setPointerCapture(e.pointerId)}
+cv.onpointermove=e=>{if(drag){if(!view)spin+=(e.clientX-drag[1])*.008;drag[1]=e.clientX}}
+cv.onpointercancel=()=>drag=null
+cv.onpointerup=e=>{if(!drag)return;let d=e.clientX-drag[0];drag=null;if(view){action(abs(d)>45?d>0?'back':'next':'exit');return}if(abs(d)>6)return;for(let [x,y,w,i] of hit.slice().reverse())if(abs(x-e.clientX)<w*.6&&abs(y-e.clientY)<w*.48){view='photo';idx=i;action('photo');return}action(target?'close':'open')}
+cv.onwheel=e=>action(e.deltaY>0?'-':'+')
+onkeydown=e=>{let k={Escape:'exit',ArrowRight:'next',ArrowLeft:'back',' ':target?'close':'open'}[e.key];if(k){e.preventDefault();action(k)}if(e.key=='h')document.body.classList.toggle('clean')}
+function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}
+let stream,model,running=false,last='',since=0,fired='',sx=0,when=0,lastSwipe=0;
+const note=s=>$('status').textContent=s
+function track(res){
+let p=res.multiHandLandmarks?.[0],now=performance.now();if(!p){note('请将手放入画面');fired=last='';when=0;anchor=null;waveUntil=0;return}
+let dist=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y),L=dist(0,9),up=[8,12,16,20].map(i=>dist(i,0)>dist(i-2,0)*1.13),n=up.filter(Boolean).length;
+let x=1-(p[0].x+p[5].x+p[9].x+p[13].x+p[17].x)/5;
+if(!view&&!drag){
+ if(!anchor||now-anchor.t>320||abs(x-anchor.x)>.42)anchor={x,t:now};
+ let delta=x-anchor.x,active=now<waveUntil;
+ if(abs(delta)>(active?.013:.061)){
+   rotateBy(delta*7.8,now);anchor={x,t:now};waveUntil=now+310
+ }
+ if(now<waveUntil){
+   note(turn<0?'← 向左转动':'向右转动 →');
+   last='';fired='open';since=now;return
+ }
+}else anchor=null;
+if(!when||now-when>480){sx=x;when=now}
+if(view&&abs(x-sx)>.17&&now-lastSwipe>770){action(x>sx?'back':'next');lastSwipe=now;when=0;return}
+let cross=(p[5].x-p[0].x)*(p[17].y-p[0].y)-(p[17].x-p[0].x)*(p[5].y-p[0].y);
+let back=(res.multiHandedness?.[0]?.label=='Left')?cross>0:cross<0;
+let g=n==0?'close':dist(4,8)<.35*L?'photo':n==2&&up[0]&&up[1]?'wish':n>=4?back?'snow':'open':'';
+note(({open:'张开手掌',close:'握拳',photo:'捏合',snow:'手背',wish:'胜利手势'})[g]||'已识别手部')
+if(g!=last){last=g;since=now}
+if(now-since>220&&g!=fired){fired=g;if(g&&!(view&&g=='open'))action(g)}
+if(g=='snow')wind=sin(T*3)*1.5}
+function stop(){anchor=null;waveUntil=when=0;last=fired='';running=false;stream?.getTracks().forEach(t=>t.stop());vid.srcObject=null;vid.hidden=true;cam.innerText='◉　开启手势';note('')}
+async function camera(){
+if(running){stop();return}
+cam.disabled=true;note('请允许相机访问')
+try{stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false});vid.srcObject=stream;vid.hidden=false;await vid.play();note('正在加载本地模型…')
+if(!model){await new Promise((ok,bad)=>{let el=document.createElement('script');el.src='hands.js';el.onload=ok;el.onerror=bad;document.head.append(el)})
+model=new Hands({locateFile:f=>f});model.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.55});model.onResults(track);await model.initialize()}
+running=true;cam.innerText='关闭摄像头';cam.disabled=false;let active=stream;while(running&&active==stream){await model.send({image:vid});await new Promise(r=>setTimeout(r,35))}
+}catch(err){console.error(err);stop();note(err.name=='NotAllowedError'?'未获相机权限':err.name=='NotFoundError'?'未找到摄像头':'请检查相机和硬件加速');model=null}finally{cam.disabled=false}}
+onpagehide=stop
+</script></html>
+
