@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>一棵给你的圣诞树</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 40%,#fffefb,#faf7ef 70%,#f2eee2);color:#124837;text-align:center;font:16px system-ui;overflow:hidden}canvas{position:fixed;inset:0;touch-action:none;cursor:grab}header,footer{position:fixed;left:0;width:100%;pointer-events:none}header{top:6%}footer{bottom:max(5%,env(safe-area-inset-bottom))}h1{font:italic clamp(32px,min(6.3vh,10vw),72px) Georgia;margin:4px 0}small{font:12px Georgia;letter-spacing:4px;color:#a26a33}p{letter-spacing:3px;font-size:14px;margin:8px 0}button,a{pointer-events:auto;display:inline-block;text-decoration:none;border:1px solid #164837;background:transparent;border-radius:60px;color:#164837;padding:11px 20px;font:14px system-ui;margin:6px}a{background:#144737;color:ivory}#tip{letter-spacing:1px;font-size:13px;color:#637468} @media(max-height:550px){header{top:2%}footer{bottom:1%}small,#tip,header p{display:none}button,a{padding:5px 12px}}
+</style>
+<canvas id="scene"></canvas>
+<header><small>✦　DECEMBER 25　✦</small><h1>Merry Christmas</h1><p>愿岁岁平安，岁岁有你</p></header>
+<footer><p id="tip">左右滑动旋转，轻触变回二维码</p><button id="flip">查看二维码</button><a href="./">返回星屑圣诞</a></footer>
+<script src="matrix.js"></script><script>
+const c=scene.getContext('2d'),N=grid.length,{cos,sin,min,max,PI}=Math;
+let w,h,d,s,seed=243,progress=0,goal=1,angle=0,down=null,last=0,delay=900;
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function resize(){w=innerWidth;h=innerHeight;d=min(2,devicePixelRatio);scene.width=w*d;scene.height=h*d;scene.style.width=w+'px';scene.style.height=h+'px';s=min(w/51,h/78)}
+onresize=resize;resize()
+let blocks=[],snow=[],colors=['#084537','#086046','#0d5940','#156c40','#184f39','#92322b','#996421'];
+function block(x,z,y,l,b,color,type=0){blocks.push({x,z,y,l,b,color,type})}
+for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+let x=i-16,z=j-16,on=grid[j][i],col=colors[Math.floor(rand()**2*7)];
+if((i<7&&j<7)||(j>25&&i<7)||(i>25&&j<7))col='#0c4838';
+block(x,z,0,1,on?.63:.32,on?col:'#fffdf7',1)}
+let giftColors=['#2172ba','#ca2935','#923899','#e39624','#ca4142','#3ca2a0'];
+function gift(x,z,l,id){let b=l*.83;
+block(x,z,.5,l,b,giftColors[id],2)
+for(let j of [-1,1]){block(x+j*l*.47,z,.5,l*.18,b+.04,'#ffecad',2);block(x,z+j*l*.47,.5,l*.18,b+.04,'#ffecad',2)}
+for(let k=-2;k<=2;k++){block(x+k*l*.2,z,b+.5,l*.2,.12,'#ffe79f',2);block(x,z+k*l*.2,b+.5,l*.2,.12,'#ffe79f',2)}
+for(let j of [-1,1])block(x+j*l*.14,z,b+.61,l*.24,l*.17,'#ffd46d',2)}
+gift(-13,-13,3.8,0);gift(13,13,3.8,1);gift(-13,13,3.8,2)
+for(let i=0;i<8;i++)gift(12*sin(i*1.83),12*cos(i*1.83),1.2+rand()*1.25,3+i%3)
+block(0,0,.35,3.4,7,'#713e24')
+let pine=['#093e30','#075238','#046641','#16824a','#0c733e','#268d46','#489c48','#69ae57'];
+for(let i=0;i<7;i++){
+let r=11.8-i*1.45,base=4+i*3.55;
+for(let j=0;j<4;j++){
+let R=r-j*.81;if(R<.9)continue;
+for(let k=0;k<R*6.4;k++){
+let a=k/R+.62*i,q=R+rand()*.85+.59*cos(9*a),x=q*cos(a),z=q*sin(a),y=base+j*1.08+rand()*.66+.46*sin(a*9);
+block(x,z,y,1.25+rand()*.61,1.5+rand()*.55,pine[Math.floor(rand()*5+j*.65)])
+if(rand()<.09)block(x,z,y+1.85,1,.37,'#fffff9')
+}}
+for(let k=0;k<r*3;k++){let a=k/r*2.1+i,R=r+1.35;block(R*cos(a),R*sin(a),base+1.7+sin(a*3)*.9,.46,.45,'#ffdf61',3)}
+for(let k=0;k<r*1.17;k++){let a=k/r*5.37+i,R=r+1.16;block(R*cos(a),R*sin(a),base+.1+rand()*1.3,1.29,1.34,['#ed2449','#edad17','#2267cb','#e63793','#873bc6'][k%5],4)}
+}
+for(let i=0;i<155;i++)snow.push([rand(),rand(),rand()])
+function poly(points,col){c.beginPath();c.moveTo(...points[0]);for(let j=1;j<points.length;j++)c.lineTo(...points[j]);c.closePath();c.fillStyle=col;c.fill();c.lineWidth=.036;c.strokeStyle=col;c.stroke()}
+function clamp(t){return min(1,max(0,t))}
+function smooth(t){t=clamp(t);return t*t*(3-2*t)}
+function frame(ms){
+let dt=min(.065,(ms-last)/1000);last=ms;if(ms>delay)progress=clamp(progress+dt*(goal?1:-1)*.52)
+let e=smooth(progress*1.6),a=e*(PI/4+angle+.075*sin(ms*.00063)),u=cos(a),v=sin(a),pitch=e*1.073,k=cos(pitch),m=sin(pitch),scale=s*(1.16-.16*e)
+c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
+for(let [x,y,l] of snow){let X=x*w+sin(ms*.0005+8*y)*18,Y=(y*h+ms*.023*(.4+l))%h;if(e<.99&&Math.abs(X-w/2)<s*24&&Math.abs(Y-h*.5)<s*24)continue;c.fillStyle=l>.8?'#c6a46077':'#7fa99b66';c.beginPath();c.arc(X,Y,.55+1.7*l,0,7);c.fill()}
+c.translate(w*.5,h*.5+e*min(h*.108,9.5*s));c.scale(scale,scale)
+if(e>0){c.save();c.scale(1,.39);let g=c.createRadialGradient(0,5,0,0,5,24);g.addColorStop(0,'#24473355');g.addColorStop(1,'#24473300');c.fillStyle=g;c.fillRect(-26,-20,52,52);c.restore()}
+let list=[];
+for(let o of blocks){let {x,z,y,l,b,color,type}=o,F=type==1?1:smooth((progress-.17-y*.018)*3.1);if(!F)continue;
+let X=x*u+z*v,Z=z*u-x*v;
+list.push([Z+(y+b*.5)*F*(m>.01?k/m:0),X,Z*k-y*F*m,l*F,b*F*m,color,type])}
+list.sort((a,b)=>a[0]-b[0])
+for(let [depth,X,Y,l,B,col,type] of list){
+if(e===0){c.fillStyle=col;c.fillRect(X-.51,Y-.51,1.02,1.02);continue}
+if(type===3){c.save();c.shadowColor='#ffe055';c.shadowBlur=8;c.fillStyle='#fff39b';c.beginPath();c.arc(X,Y,.23+.11*sin(ms*.004+X*9),0,7);c.fill();c.restore();continue}
+if(type===4){let g=c.createRadialGradient(X-.3,Y-.35,.03,X,Y,.79);g.addColorStop(0,'#fff');g.addColorStop(.36,col);g.addColorStop(1,'#45182b');c.fillStyle=g;c.beginPath();c.arc(X,Y,.74,0,7);c.fill();continue}
+let L=l*.51,pt=(p,q)=>[X+(p*u+q*v)*L,Y-B+(q*u-p*v)*k*L],A=pt(-1,-1),C=pt(1,1),R=pt(1,-1),P=pt(-1,1);
+for(let [f,g,dark] of [[A,P,'#082c2438'],[P,C,'#0c1c1b60'],[C,R,'#06252033'],[R,A,'#112a2655']]){
+if((g[0]-f[0])<0)continue;let pts=[f,g,[g[0],g[1]+B],[f[0],f[1]+B]];poly(pts,col);poly(pts,dark)}
+poly([A,R,C,P],col)}
+let star=smooth((progress-.76)*4.2);
+if(star){c.save();c.translate(0,-30.9*m);c.scale(star,star);c.shadowColor='#ffbb00';c.shadowBlur=18;let p=Array.from({length:10},(_,i)=>[sin(i*PI/5)*(i%2?1.43:3.24),-cos(i*PI/5)*(i%2?1.43:3.24)]);for(let i=0;i<10;i++)poly([[0,0],p[i],p[(i+1)%10]],['#ffcc25','#ffe873','#ee9021','#fff7a7'][i%4]);c.restore()}
+requestAnimationFrame(frame)}
+function toggle(){goal=1-goal;delay=0;flip.textContent=goal?'查看二维码':'长出圣诞树';tip.textContent=goal?'左右滑动旋转，轻触变回二维码':'扫码收下这棵圣诞树'}
+flip.onclick=toggle;scene.onpointerdown=e=>{down=[e.clientX,e.clientX];scene.setPointerCapture(e.pointerId)}
+scene.onpointermove=e=>{if(down&&goal){angle+=(e.clientX-down[1])*.008;down[1]=e.clientX}}
+scene.onpointerup=e=>{if(down&&Math.abs(e.clientX-down[0])<6)toggle();down=null}
+requestAnimationFrame(frame)
+</script></html>
+
